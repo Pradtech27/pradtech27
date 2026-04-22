@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pradipta Sarkar — Interactive Resume</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;background:#07091a}
+body{font-family:'Inter',sans-serif;color:#e8eaf0}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:rgba(124,111,255,0.4);border-radius:5px}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 3px rgba(124,111,255,0.5),0 0 24px rgba(124,111,255,0.3)}50%{box-shadow:0 0 0 3px rgba(124,111,255,0.7),0 0 40px rgba(124,111,255,0.5)}}
+.fadeup{animation:fadeUp 0.35s ease both}
+button:focus{outline:none}
+
+/* ── Responsive hero grid ── */
+.hero-inner{
+  max-width:760px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:auto 1fr;
+  grid-template-rows:auto auto;
+  gap:0 20px;
+}
+.hero-photo-col{ grid-column:1; grid-row:1/3; display:flex; align-items:flex-start; padding-top:4px; }
+.hero-name-col { grid-column:2; grid-row:1; }
+.hero-stats-row{ grid-column:1/3; grid-row:3; margin-top:20px; }
+
+@media(min-width:600px){
+  .hero-inner{
+    grid-template-columns:auto 1fr auto;
+    grid-template-rows:auto;
+  }
+  .hero-photo-col{ grid-column:1; grid-row:1; }
+  .hero-name-col { grid-column:2; grid-row:1; }
+  .hero-stats-row{ grid-column:3; grid-row:1; margin-top:0; display:flex; flex-direction:column; gap:10px; justify-content:center; }
+}
+
+/* ── Responsive tab panels ── */
+.skills-top-grid{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:16px;
+  margin-bottom:20px;
+}
+@media(min-width:560px){
+  .skills-top-grid{ grid-template-columns:minmax(0,240px) 1fr; }
+}
+
+.donut-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:12px;
+  margin-bottom:20px;
+}
+@media(min-width:500px){ .donut-grid{ grid-template-columns:repeat(3,1fr); } }
+@media(min-width:700px){ .donut-grid{ grid-template-columns:repeat(5,1fr); } }
+
+.achieve-grid{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:12px;
+  margin-bottom:20px;
+}
+@media(min-width:480px){ .achieve-grid{ grid-template-columns:1fr 1fr; } }
+
+.edu-lang-grid{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:14px;
+}
+@media(min-width:480px){ .edu-lang-grid{ grid-template-columns:1fr 1fr; } }
+
+.contact-strip{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px 18px;
+  margin-top:12px;
+}
+
+.tab-bar{
+  display:flex;
+  gap:2px;
+  padding-top:14px;
+  border-bottom:1px solid rgba(255,255,255,0.06);
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+}
+.tab-bar::-webkit-scrollbar{height:2px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>window.PB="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";</script>
+<script type="text/babel">
+const {useState,useEffect,useRef}=React;
+const PHOTO="data:image/jpeg;base64,"+window.PB;
+
+const SKILLS=[
+  {name:"Backend & CMS",  pct:95,color:"#7c6fff",items:["Drupal 8/9/10","Magento 2","PHP","MySQL","WordPress"]},
+  {name:"Frontend & Web", pct:80,color:"#00cfb4",items:["React","JavaScript","jQuery","CSS/HTML","PWA","REST API"]},
+  {name:"Cloud & DevOps", pct:78,color:"#ff7b7b",items:["Acquia Cloud","Azure Az-900","AWS","CI/CD","GitHub Actions"]},
+  {name:"Security",       pct:88,color:"#ffc857",items:["HIPAA","Cloudflare","CSP","SSO","TFA","Data Governance"]},
+  {name:"Leadership",     pct:92,color:"#5ef5b0",items:["Sprint Planning","Mentorship","Stakeholder Mgmt","Requirements"]},
+];
+const EXP=[
+  {role:"Tech Lead – Drupal",company:"Tech Mahindra",period:"Sept 2022 – Present",color:"#7c6fff",
+   bullets:["Healthcare app development ensuring strict HIPAA data governance & compliance","Integrated Salesforce data into Drupal; implemented SSO & Two-Factor Authentication","Security hardening: Cloudflare, Content Security Policy, PHP CodeSniffer standards","Pioneered AI-powered search & automated multilingual translation across applications","Managed CI/CD pipelines and Acquia Cloud deployments; led stakeholder demos"]},
+  {role:"Senior Consultant – Drupal",company:"Infosys Limited",period:"Jan 2021 – Sept 2022",color:"#00cfb4",
+   bullets:["High-level architecture & POCs for Real Estate complex user stories","Enforced SOLID principles and Drupal coding standards through rigorous code reviews","Won Infosys Insta Award for significantly improving application login speeds","Technical liaison for 3rd-party integrations and Acquia Cloud deployments"]},
+  {role:"Sr. Drupal / Magento Developer",company:"Aquarious Technology Pvt Ltd",period:"May 2019 – Jan 2021",color:"#ff7b7b",
+   bullets:["Led requirement analysis for Australia-based health forums and Magento 2 apps","Streamlined delivery by implementing automated deployments via GitHub Actions"]},
+  {role:"Techno Commercial Manager / Team Lead",company:"Infoway Technology Solution",period:"Jan 2015 – May 2019",color:"#ffc857",
+   bullets:["Managed revenue procurement and team of 4 developers & designers","Engineered bi-directional WordPress/WooCommerce POS plugin","Developed custom PWA plugins from scratch"]},
+   {role:"Web Developer",company:"Infoway India Web Solution Private Limited",period:"Nov 2011 – Dec 2014",color:"#ff7b7b",
+   bullets:["Developed Web Application using LAMP stack","Provided continued maintenance and development of bug fixes and patch sets for production web apps","Acting TL of a four member"]},
+   
+];
+const CERTS=[
+  {name:"AWS Certified Cloud Practitioner",cat:"Amazon Web Services",color:"#ff9900",icon:"☁️"},
+  {name:"Microsoft Az-900 Certified",cat:"Azure Fundamentals",color:"#0ea5e9",icon:"☁️"},
+  {name:"Microsoft AI White Belt",cat:"Artificial Intelligence",color:"#7c6fff",icon:"🤖"},
+  {name:"Acquia Certified Drupal 9 Developer",cat:"Drupal / Acquia",color:"#00cfb4",icon:"🌀"},
+  {name:"Generative AI & Prompt Engineering",cat:"AI Specialisation",color:"#5ef5b0",icon:"✨"},
+];
+
+/* ── count-up hook ── */
+function useCountUp(target,delay=0){
+  const [val,setVal]=useState(0);
+  const ref=useRef();
+  useEffect(()=>{
+    const obs=new IntersectionObserver(([e])=>{
+      if(!e.isIntersecting)return;
+      obs.disconnect();
+      setTimeout(()=>{
+        let v=0;
+        const go=()=>{v+=2;if(v>=target)setVal(target);else{setVal(v);requestAnimationFrame(go);}};
+        requestAnimationFrame(go);
+      },delay);
+    },{threshold:0.2});
+    if(ref.current)obs.observe(ref.current);
+    return()=>obs.disconnect();
+  },[target,delay]);
+  return[val,ref];
+}
+
+/* ── Radar ── */
+function RadarChart(){
+  const[pct,ref]=useCountUp(100);
+  const n=SKILLS.length,cx=130,cy=130,R=90;
+  const ang=i=>(i*2*Math.PI/n)-Math.PI/2;
+  const pt=(i,r)=>[cx+r*Math.cos(ang(i)),cy+r*Math.sin(ang(i))];
+  const dp=SKILLS.map((s,i)=>{const[x,y]=pt(i,R*(s.pct/100)*(pct/100));return`${i===0?'M':'L'}${x},${y}`;}).join(' ')+'Z';
+  return(
+    <svg ref={ref} viewBox="0 0 260 260" style={{display:'block',width:'100%',maxWidth:260,margin:'0 auto',overflow:'visible'}}>
+      <defs>
+        <radialGradient id="rfill" cx="50%" cy="50%"><stop offset="0%" stopColor="#7c6fff" stopOpacity="0.4"/><stop offset="100%" stopColor="#00cfb4" stopOpacity="0.08"/></radialGradient>
+        <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      {[.25,.5,.75,1].map(g=><polygon key={g} points={SKILLS.map((_,i)=>pt(i,R*g).join(',')).join(' ')} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="1"/>)}
+      {SKILLS.map((_,i)=>{const[x2,y2]=pt(i,R);return<line key={i} x1={cx} y1={cy} x2={x2} y2={y2} stroke="rgba(255,255,255,0.06)" strokeWidth="1"/>;}) }
+      <path d={dp} fill="url(#rfill)" stroke="#7c6fff" strokeWidth="2" filter="url(#glow)"/>
+      {SKILLS.map((s,i)=>{const[x,y]=pt(i,R*(s.pct/100)*(pct/100));return<circle key={i} cx={x} cy={y} r={5} fill={s.color} stroke="rgba(0,0,0,0.5)" strokeWidth="1.5" filter="url(#glow)"/>;}) }
+      {SKILLS.map((s,i)=>{const[lx,ly]=pt(i,R+26);return<text key={i} x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" fill="rgba(255,255,255,0.6)" fontSize="10" fontFamily="Inter">{s.name.split(' ')[0]}</text>;})}
+    </svg>
+  );
+}
+
+/* ── Donut ── */
+function Donut({pct,color,size=80,stroke=8,delay=0}){
+  const[val,ref]=useCountUp(pct,delay);
+  const r=(size-stroke*2)/2,circ=2*Math.PI*r,dash=(val/100)*circ;
+  const id=`dg${pct}${color.replace('#','')}`;
+  return(
+    <div ref={ref} style={{position:'relative',width:size,height:size,flexShrink:0}}>
+      <svg width={size} height={size}>
+        <defs><linearGradient id={id} x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor={color}/><stop offset="100%" stopColor={color+'66'}/></linearGradient></defs>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={stroke}/>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={`url(#${id})`} strokeWidth={stroke}
+          strokeDasharray={`${dash} ${circ}`} strokeLinecap="round"
+          transform={`rotate(-90 ${size/2} ${size/2})`}
+          style={{filter:`drop-shadow(0 0 5px ${color}88)`}}/>
+      </svg>
+      <div style={{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center'}}>
+        <span style={{fontSize:13,fontWeight:700,color}}>{val}%</span>
+      </div>
+    </div>
+  );
+}
+
+/* ── Skill bar ── */
+function SBar({name,pct,color,delay=0}){
+  const[val,ref]=useCountUp(pct,delay);
+  return(
+    <div ref={ref} style={{marginBottom:11}}>
+      <div style={{display:'flex',justifyContent:'space-between',marginBottom:5}}>
+        <span style={{fontSize:11.5,color:'rgba(255,255,255,0.58)'}}>{name}</span>
+        <span style={{fontSize:11.5,color,fontWeight:600}}>{val}%</span>
+      </div>
+      <div style={{height:7,background:'rgba(255,255,255,0.05)',borderRadius:4,overflow:'hidden'}}>
+        <div style={{height:'100%',width:`${val}%`,borderRadius:4,background:`linear-gradient(90deg,${color},${color}77)`,boxShadow:`0 0 10px ${color}55`,transition:'width 0.04s linear'}}/>
+      </div>
+    </div>
+  );
+}
+
+/* ── Tech bar ── */
+function TBar({label,years,color,max,delay=0}){
+  const[val,ref]=useCountUp(years,delay);
+  return(
+    <div ref={ref} style={{display:'flex',alignItems:'center',gap:8,marginBottom:10}}>
+      <span style={{fontSize:11,color:'rgba(255,255,255,0.45)',width:120,textAlign:'right',flexShrink:0}}>{label}</span>
+      <div style={{flex:1,height:8,background:'rgba(255,255,255,0.05)',borderRadius:4,overflow:'hidden'}}>
+        <div style={{height:'100%',width:`${(val/max)*100}%`,borderRadius:4,background:`linear-gradient(90deg,${color},${color}77)`,boxShadow:`0 0 8px ${color}55`,transition:'width 0.04s linear'}}/>
+      </div>
+      <span style={{fontSize:11,color,width:26,flexShrink:0,fontWeight:600}}>{val}y</span>
+    </div>
+  );
+}
+
+/* ── Exp card ── */
+function ExpCard({exp,open:def}){
+  const[open,setOpen]=useState(def);
+  return(
+    <div onClick={()=>setOpen(o=>!o)} style={{background:open?`linear-gradient(135deg,${exp.color}14,rgba(0,0,0,0.3))`:'rgba(255,255,255,0.02)',border:`1px solid ${open?exp.color+'44':'rgba(255,255,255,0.07)'}`,borderRadius:14,padding:'14px 18px',cursor:'pointer',transition:'all 0.25s',marginBottom:10}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10}}>
+        <div style={{display:'flex',gap:12,alignItems:'center',minWidth:0}}>
+          <div style={{width:10,height:10,borderRadius:'50%',background:exp.color,boxShadow:`0 0 10px ${exp.color}`,flexShrink:0}}/>
+          <div style={{minWidth:0}}>
+            <p style={{color:'#fff',fontWeight:700,fontSize:14,margin:0,fontFamily:'Syne,sans-serif',whiteSpace:'normal',wordBreak:'break-word'}}>{exp.role}</p>
+            <p style={{color:exp.color,fontSize:11,margin:'2px 0 0'}}>{exp.company}</p>
+          </div>
+        </div>
+        <div style={{display:'flex',gap:8,alignItems:'center',flexShrink:0}}>
+          <span style={{fontSize:10,color:'rgba(255,255,255,0.3)',fontStyle:'italic',display:'none'}} className="period-desktop">{exp.period}</span>
+          <div style={{width:22,height:22,borderRadius:'50%',background:open?`${exp.color}22`:'rgba(255,255,255,0.05)',border:`1px solid ${open?exp.color+'55':'rgba(255,255,255,0.1)'}`,display:'flex',alignItems:'center',justifyContent:'center',color:open?exp.color:'rgba(255,255,255,0.35)',fontSize:17,transform:open?'rotate(45deg)':'none',transition:'all 0.2s'}}>+</div>
+        </div>
+      </div>
+      <p style={{fontSize:10,color:'rgba(255,255,255,0.28)',fontStyle:'italic',marginTop:4,marginLeft:22}}>{exp.period}</p>
+      {open&&(
+        <ul style={{margin:'10px 0 2px',paddingLeft:0,listStyle:'none'}} className="fadeup">
+          {exp.bullets.map((b,i)=>(
+            <li key={i} style={{fontSize:12.5,color:'rgba(255,255,255,0.6)',padding:'3.5px 0 3.5px 16px',position:'relative',lineHeight:1.65}}>
+              <span style={{position:'absolute',left:0,color:exp.color,fontSize:10,top:6}}>▸</span>{b}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/* ── App ── */
+function App(){
+  const[tab,setTab]=useState('about');
+  const tabs=[{id:'about',label:'About'},{id:'skills',label:'Skills'},{id:'experience',label:'Experience'},{id:'certs',label:'Certs & Edu'}];
+
+  return(
+    <div style={{minHeight:'100vh',background:'#07091a',paddingBottom:60}}>
+
+      {/* ══ HERO ══ */}
+      <div style={{position:'relative',overflow:'hidden',background:'linear-gradient(160deg,#0d0e28 0%,#091622 55%,#08101e 100%)',borderBottom:'1px solid rgba(124,111,255,0.14)',padding:'36px 20px 28px'}}>
+        {/* decorative blobs */}
+        <div style={{position:'absolute',top:-90,right:-70,width:340,height:340,borderRadius:'50%',background:'radial-gradient(circle,rgba(124,111,255,0.15) 0%,transparent 68%)',pointerEvents:'none'}}/>
+        <div style={{position:'absolute',bottom:-70,left:-50,width:280,height:280,borderRadius:'50%',background:'radial-gradient(circle,rgba(0,207,180,0.11) 0%,transparent 68%)',pointerEvents:'none'}}/>
+
+        <div className="hero-inner">
+          {/* Photo */}
+          <div className="hero-photo-col">
+            <div style={{position:'relative'}}>
+              <div style={{width:104,height:104,borderRadius:'50%',overflow:'hidden',animation:'glowPulse 3s ease-in-out infinite'}}>
+                <img src={PHOTO} alt="Pradipta Sarkar" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'center 5%'}}/>
+              </div>
+              <div style={{position:'absolute',bottom:3,right:3,width:20,height:20,borderRadius:'50%',background:'linear-gradient(135deg,#00cfb4,#5ef5b0)',border:'2.5px solid #07091a',boxShadow:'0 0 10px rgba(0,207,180,0.75)'}}/>
+            </div>
+          </div>
+
+          {/* Name + contact */}
+          <div className="hero-name-col">
+            <p style={{fontSize:10,color:'#00cfb4',letterSpacing:'0.18em',textTransform:'uppercase',margin:'0 0 4px',fontWeight:500}}>Technical Lead · Drupal & AI</p>
+            <h1 style={{margin:0,fontFamily:'Syne,sans-serif',fontSize:'clamp(2rem,5.5vw,3rem)',fontWeight:800,lineHeight:1.05,letterSpacing:'-0.03em',whiteSpace:'normal'}}>
+              Pradipta<br/>
+              <span style={{background:'linear-gradient(90deg,#7c6fff 0%,#00cfb4 100%)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent'}}>Sarkar</span>
+            </h1>
+            <p style={{margin:'6px 0 0',fontSize:11.5,color:'#fff'}}>Kolkata, West Bengal, India</p>
+            <div className="contact-strip">
+              {[['✉','pradipta.sarkar9@gmail.com'],['📞','+91 9038363840'],['🔗','linkedin.com/in/pradipta-sarkar-102892180']].map(([ic,t])=>(
+                <span key={t} style={{fontSize:11,color:'#fff',display:'flex',alignItems:'center',gap:5,flexShrink:0}}><span>{ic}</span>{t}</span>
+              ))}
+            </div>
+          </div>
+
+          {/* Stats */}
+          <div className="hero-stats-row">
+            {[['14+','Years Exp.'],['5','Certifications'],['2','Sectors']].map(([n,l])=>(
+              <div key={l} style={{background:'rgba(124,111,255,0.09)',border:'1px solid rgba(124,111,255,0.22)',borderRadius:12,padding:'10px 18px',textAlign:'center',backdropFilter:'blur(8px)',flex:'1 1 auto'}}>
+                <p style={{margin:0,fontSize:20,fontWeight:800,fontFamily:'Syne,sans-serif',background:'linear-gradient(135deg,#7c6fff,#00cfb4)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent'}}>{n}</p>
+                <p style={{margin:0,fontSize:9,color:'rgba(255,255,255,0.32)',textTransform:'uppercase',letterSpacing:'0.1em'}}>{l}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ══ BODY ══ */}
+      <div style={{maxWidth:760,margin:'0 auto',padding:'0 16px'}}>
+
+        {/* Tabs */}
+        <div className="tab-bar">
+          {tabs.map(t=>(
+            <button key={t.id} onClick={()=>setTab(t.id)} style={{background:tab===t.id?'linear-gradient(135deg,rgba(124,111,255,0.22),rgba(0,207,180,0.1))':'transparent',border:`1px solid ${tab===t.id?'rgba(124,111,255,0.45)':'transparent'}`,borderBottom:'1px solid transparent',borderRadius:'8px 8px 0 0',color:tab===t.id?'#fff':'rgba(255,255,255,0.38)',fontSize:12,fontWeight:tab===t.id?600:400,padding:'9px 16px 11px',cursor:'pointer',letterSpacing:'0.06em',fontFamily:'Inter,sans-serif',transition:'all 0.2s',whiteSpace:'nowrap'}}>{t.label}</button>
+          ))}
+        </div>
+
+        {/* ── ABOUT ── */}
+        {tab==='about'&&(
+          <div style={{paddingTop:24}} className="fadeup">
+            <div style={{background:'linear-gradient(135deg,rgba(124,111,255,0.09),rgba(0,207,180,0.05))',border:'1px solid rgba(124,111,255,0.2)',borderRadius:16,padding:22,marginBottom:20}}>
+              <p style={{fontSize:10,color:'#7c6fff',textTransform:'uppercase',letterSpacing:'0.16em',margin:'0 0 10px',fontWeight:600}}>Professional Summary</p>
+              <p style={{fontSize:14,color:'rgba(255,255,255,0.7)',lineHeight:1.85,margin:0}}>
+                Results-driven <strong style={{color:'#7c6fff',fontWeight:500}}>Technical Lead</strong> with over{' '}
+                <strong style={{color:'#00cfb4',fontWeight:500}}>14 years of experience</strong> specialising in Drupal and Magento ecosystems. Expert in architecting secure, scalable web applications within the{' '}
+                <strong style={{color:'#ff7b7b',fontWeight:500}}>Real Estate & Healthcare</strong> sectors. Proven track record leading cross-functional teams, implementing{' '}
+                <strong style={{color:'#ffc857',fontWeight:500}}>AI-driven solutions</strong>, and ensuring rigorous data governance and{' '}
+                <strong style={{color:'#5ef5b0',fontWeight:500}}>HIPAA compliance</strong>.
+              </p>
+            </div>
+
+            <p style={{fontSize:10,color:'rgba(255,255,255,0.28)',textTransform:'uppercase',letterSpacing:'0.16em',margin:'0 0 14px',fontWeight:600}}>Key Achievements</p>
+            <div className="achieve-grid">
+              {[
+                {icon:'🏆',t:'Infosys Insta Award',d:'Recognised for dramatically improving app login speeds & boosting customer acquisition at Infosys.',c:'#ffc857'},
+                {icon:'🤖',t:'AI Pioneer',d:'First to introduce AI-powered search & automated multilingual translation at Tech Mahindra.',c:'#7c6fff'},
+                {icon:'🔒',t:'HIPAA Compliance Lead',d:'Orchestrated end-to-end HIPAA-compliant healthcare app development & data governance.',c:'#00cfb4'},
+                {icon:'🔗',t:'Salesforce Integration',d:'Architected Salesforce–Drupal bridge with enterprise-grade SSO & Two-Factor Authentication.',c:'#ff7b7b'},
+                {icon:'🚀',t:'CI/CD Champion',d:'Streamlined deployments via GitHub Actions & Acquia Cloud, reducing release friction across teams.',c:'#5ef5b0'},
+                {icon:'🧩',t:'PWA Plugin Builder',d:'Engineered bi-directional WooCommerce POS plugin & custom PWA plugins from scratch.',c:'#ffc857'},
+              ].map(a=>(
+                <div key={a.t} style={{background:`linear-gradient(135deg,${a.c}0e,rgba(0,0,0,0.3))`,border:`1px solid ${a.c}2a`,borderRadius:14,padding:16}}>
+                  <span style={{fontSize:22}}>{a.icon}</span>
+                  <p style={{color:a.c,fontSize:12.5,fontWeight:700,margin:'8px 0 5px',fontFamily:'Syne,sans-serif'}}>{a.t}</p>
+                  <p style={{color:'rgba(255,255,255,0.45)',fontSize:11.5,margin:0,lineHeight:1.55}}>{a.d}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ── SKILLS ── */}
+        {tab==='skills'&&(
+          <div style={{paddingTop:24}} className="fadeup">
+            <div className="skills-top-grid">
+              <div style={{background:'rgba(255,255,255,0.025)',border:'1px solid rgba(255,255,255,0.07)',borderRadius:16,padding:'16px 8px',display:'flex',flexDirection:'column',alignItems:'center'}}>
+                <p style={{fontSize:10,color:'rgba(255,255,255,0.28)',textTransform:'uppercase',letterSpacing:'0.16em',margin:'0 0 8px',fontWeight:600}}>Skill Radar</p>
+                <RadarChart/>
+              </div>
+              <div style={{background:'rgba(255,255,255,0.025)',border:'1px solid rgba(255,255,255,0.07)',borderRadius:16,padding:22}}>
+                <p style={{fontSize:10,color:'rgba(255,255,255,0.28)',textTransform:'uppercase',letterSpacing:'0.16em',margin:'0 0 16px',fontWeight:600}}>Proficiency Levels</p>
+                {SKILLS.map((s,i)=><SBar key={s.name} name={s.name} pct={s.pct} color={s.color} delay={i*80}/>)}
+              </div>
+            </div>
+
+            <p style={{fontSize:10,color:'rgba(255,255,255,0.28)',textTransform:'uppercase',letterSpacing:'0.16em',margin:'0 0 14px',fontWeight:600}}>At-a-Glance Rings</p>
+            <div className="donut-grid">
+              {SKILLS.map((s,i)=>(
+                <div key={s.name} style={{background:`linear-gradient(135deg,${s.color}0e,rgba(0,0,0,0.25))`,border:`1px solid ${s.color}2a`,borderRadius:14,padding:'16px 10px',display:'flex',flexDirection:'column',alignItems:'center',gap:10}}>
+                  <Donut pct={s.pct} color={s.color} size={76} stroke={8} delay={i*120}/>
+                  <p style={{color:'#fff',fontSize:11,fontWeight:600,margin:0,textAlign:'center',fontFamily:'Syne,sans-serif'}}>{s.name}</p>
+                  <div style={{display:'flex',flexWrap:'wrap',gap:3,justifyContent:'center'}}>
+                    {s.items.slice(0,3).map(it=><span key={it} style={{fontSize:9,padding:'2px 6px',borderRadius:20,background:`${s.color}1a`,color:s.color,border:`1px solid ${s.color}35`}}>{it}</span>)}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{background:'rgba(255,255,255,0.025)',border:'1px solid rgba(255,255,255,0.07)',borderRadius:16,padding:22}}>
+              <p style={{fontSize:10,color:'rgba(255,255,255,0.28)',textTransform:'uppercase',letterSpacing:'0.16em',margin:'0 0 16px',fontWeight:600}}>Years of Experience by Technology</p>
+              {[['Drupal',14,'#7c6fff'],['PHP',14,'#ff7b7b'],['Magento',6,'#00cfb4'],['React / JavaScript',8,'#ffc857'],['Cloud (AWS/Azure/Acquia)',5,'#5ef5b0'],['AI & Prompt Engineering',2,'#a29bfe']].map(([l,y,c],i)=>(
+                <TBar key={l} label={l} years={y} color={c} max={14} delay={i*80}/>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ── EXPERIENCE ── */}
+        {tab==='experience'&&(
+          <div style={{paddingTop:24}} className="fadeup">
+            <div style={{position:'relative'}}>
+              <div style={{position:'absolute',left:5,top:0,bottom:0,width:2,background:'linear-gradient(to bottom,#7c6fff,#00cfb4,#ff7b7b,#ffc857)',opacity:0.18,borderRadius:2}}/>
+              <div style={{paddingLeft:22}}>
+                {EXP.map((e,i)=><ExpCard key={i} exp={e} open={i===0}/>)}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── CERTS ── */}
+        {tab==='certs'&&(
+          <div style={{paddingTop:24}} className="fadeup">
+            <p style={{fontSize:10,color:'rgba(255,255,255,0.28)',textTransform:'uppercase',letterSpacing:'0.16em',margin:'0 0 14px',fontWeight:600}}>Certifications</p>
+            <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:24}}>
+              {CERTS.map(c=>(
+                <div key={c.name} style={{display:'flex',alignItems:'center',gap:14,background:`linear-gradient(135deg,${c.color}10,rgba(0,0,0,0.28))`,border:`1px solid ${c.color}30`,borderRadius:14,padding:'14px 18px'}}>
+                  <div style={{width:40,height:40,borderRadius:'50%',background:`${c.color}18`,border:`2px solid ${c.color}44`,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,fontSize:18}}>{c.icon}</div>
+                  <div style={{flex:1,minWidth:0}}>
+                    <p style={{color:'#fff',fontSize:13.5,fontWeight:500,margin:0}}>{c.name}</p>
+                    <p style={{color:c.color,fontSize:10.5,margin:'3px 0 0',textTransform:'uppercase',letterSpacing:'0.1em'}}>{c.cat}</p>
+                  </div>
+                  <div style={{width:8,height:8,borderRadius:'50%',background:c.color,boxShadow:`0 0 10px ${c.color}`,flexShrink:0}}/>
+                </div>
+              ))}
+            </div>
+
+            <div className="edu-lang-grid">
+              <div style={{background:'linear-gradient(135deg,rgba(124,111,255,0.1),rgba(0,207,180,0.05))',border:'1px solid rgba(124,111,255,0.25)',borderRadius:16,padding:20}}>
+                <p style={{fontSize:10,color:'#7c6fff',textTransform:'uppercase',letterSpacing:'0.15em',margin:'0 0 12px',fontWeight:600}}>Education</p>
+                <p style={{color:'#fff',fontSize:14,fontWeight:700,margin:0,fontFamily:'Syne,sans-serif',lineHeight:1.35}}>B.Tech — Computer Science & Engineering</p>
+                <p style={{color:'#00cfb4',fontSize:12,margin:'6px 0 3px'}}>B.P. Poddar Institute of Management & Technology</p>
+                <p style={{color:'rgba(255,255,255,0.3)',fontSize:11,margin:0}}>Graduated 2011</p>
+              </div>
+              <div style={{background:'rgba(255,255,255,0.025)',border:'1px solid rgba(255,255,255,0.07)',borderRadius:16,padding:20}}>
+                <p style={{fontSize:10,color:'rgba(255,255,255,0.3)',textTransform:'uppercase',letterSpacing:'0.15em',margin:'0 0 14px',fontWeight:600}}>Languages</p>
+                {[['Bengali','Native','#7c6fff'],['English','Professional','#00cfb4'],['Hindi','Conversational','#ffc857']].map(([l,lv,c])=>(
+                  <div key={l} style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10,padding:'7px 12px',background:`${c}10`,border:`1px solid ${c}28`,borderRadius:10}}>
+                    <span style={{color:'#fff',fontSize:13,fontWeight:500}}>{l}</span>
+                    <span style={{color:c,fontSize:10.5,textTransform:'uppercase',letterSpacing:'0.08em'}}>{lv}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
